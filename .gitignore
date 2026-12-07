@@ -1,0 +1,6 @@
+.lake/
+build/
+scripts/__pycache__/
+*.pyc
+.DS_Store
+VERIFICATION_REPORT.md
