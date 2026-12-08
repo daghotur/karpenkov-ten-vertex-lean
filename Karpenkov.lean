@@ -2,6 +2,7 @@ import Karpenkov.MatrixCert
 import Karpenkov.CertData1
 import Karpenkov.CertData2
 import Karpenkov.CertData4
+import Karpenkov.CertData5
 import Karpenkov.Graph
 import Karpenkov.Rigidity
 import Karpenkov.StrongEquations
@@ -9,6 +10,7 @@ import Karpenkov.Counterexample
 import Karpenkov.Irreducibility
 import Karpenkov.Smoothness
 import Karpenkov.Strata
+import Karpenkov.NoSingleEquation
 
 /-!
 # Complete Formalization of Karpenkov's Ten-Vertex Framework
@@ -23,8 +25,9 @@ against Oleg Karpenkov, *The combinatorial geometry of stresses in frameworks*
 - `Karpenkov.Graph`: 10-vertex, 17-edge graph `G`, degree partition (`4` anchors of degree 4,
   `6` degree-3 vertices), 5-component separation, non-Hamiltonicity, 5-cycle `0-1-9-8-5-0`, and
   the combinatorial Lemma 4.1 bound.
-- `Karpenkov.MatrixCert`, `Karpenkov.CertData1`, `Karpenkov.CertData2`, `Karpenkov.CertData4`:
-  Exact integer/rational/polynomial certificates (zero `native_decide`, zero `sorry`).
+- `Karpenkov.MatrixCert`, `Karpenkov.CertData1`, `Karpenkov.CertData2`, `Karpenkov.CertData4`,
+  `Karpenkov.CertData5`: Exact integer/rational/polynomial/modular-inverse certificates
+  (zero `native_decide`, zero `sorry`).
 - `Karpenkov.Rigidity`: Rigidity matrix `R(P)`, tie-down polynomial `F_poly` (`deg 16`),
   projective homogenization `Fh_poly` (`deg 24`, multidegree `(2,3,2,3,2,3,2,3,2,2)`), and
   `GL₃`-covariance `Fh(T P) = (det T)^8 Fh(P)`.
@@ -47,12 +50,17 @@ against Oleg Karpenkov, *The combinatorial geometry of stresses in frameworks*
   (`mem_U_locus_iff_boolean_strongEq`), **Remark 5.4** (`U_locus_not_closed_by_dilation`,
   `U_locus_not_relClosed_in_GP_smooth`), two-sided strata separation (`P_family_two_sides_distinct_strata`),
   and **Theorem 1.1(2)** (`theorem_1_1_part2`).
+- `Karpenkov.NoSingleEquation`: **Non-existence of a single strong geometric equation and Cayley
+  factorization** (`no_single_strong_equation_strong`, `no_single_strong_equation_for_stress_locus`,
+  `no_cayley_factorization_Fh`, `no_cayley_product_factorization_Fh`, `no_cayley_factorization_F`,
+  `no_cayley_product_factorization_F`, `admissibleZ_evalVec_H20_ne_zero`, `no_single_equation_master`).
 -/
 
 namespace Karpenkov
 
 open Karpenkov.Graph Karpenkov.MatrixCert Karpenkov.Rigidity Karpenkov.StrongEquations
 open Karpenkov.Counterexample Karpenkov.Irreducibility Karpenkov.Smoothness Karpenkov.Strata
+open Karpenkov.NoSingleEquation
 open scoped Topology ContDiff
 
 /-- **Master Theorem (Theorem 1.1(1), (2), (3) + Remarks 3.1, 3.2, 5.4)**:
@@ -169,5 +177,41 @@ theorem theorem_1_1 :
       fun {_} _ => U_locus_not_relClosed_in_GP_smooth.{_, 0}.2.2.2.2.2.2.1,
       fun {_} _ => U_locus_not_relClosed_in_GP_smooth.{0, _}.2.2.2.2.2.2.2,
       P_family_two_sides_distinct_strata⟩⟩
+
+/-- **Non-Existence of a Single Strong Geometric Equation and Cayley Factorization**:
+    No single strong geometric equation `eq : StrongEq` (arbitrary depth/degree under the `⊤`/`true`
+    convention) can be false on all unstressed placements while holding at `P(20)`. Consequently:
+    - No single strong equation defines `{F = 0}` / `{W(P) ≠ 0}` in `(ℝ²)¹⁰` or `{Fh = 0}` in `(ℝP²)¹⁰`.
+    - Neither `F^h` nor `F` admits an exact (`k = 1`) or radical (`k ≥ 1`) Cayley factorization
+      (without using Lemma 5.1), nor even a finite product factorization `∏ i, Ẽ_i = c · (F^h)^k`
+      or `∏ i, Ẽ_i^aff = c · F^k` (using Lemma 5.1) over any characteristic-zero field `K`.
+    - Moreover, every admissible point/line subterm is nonzero at `P(20)`, ruling out even
+      point-coincidence (`p₁ = p₂`) and line-coincidence (`l₁ = l₂`) conditions. -/
+theorem no_single_equation :
+    (∀ eq : StrongEq, (∀ P : Placement ℝ, evalF P ≠ 0 → ¬ eq.satisfies P) →
+      ¬ eq.satisfies (P_family 20)) ∧
+    (∀ {b : Bool} (e : GeomExpr b), AdmissibleZ e → evalVec e H20Homog ≠ 0) ∧
+    (¬ ∃ eq : StrongEq, {P : Placement ℝ | eq.satisfies P} = {P : Placement ℝ | evalF P = 0}) ∧
+    (¬ ∃ eq : StrongEq, {P : Placement ℝ | eq.satisfies P} =
+      {P : Placement ℝ | ∃ s : E → ℝ, s ≠ 0 ∧ s ∈ StressSpace P}) ∧
+    (¬ ∃ eq : StrongEq,
+      {P : HomogPlacement ℝ | (∀ v : V, P v ≠ 0) ∧ evalStrong eq P = 0} =
+      {P : HomogPlacement ℝ | (∀ v : V, P v ≠ 0) ∧ evalFh P = 0}) ∧
+    (∀ (K : Type*) [Field K] [CharZero K],
+      (¬ ∃ (eq : StrongEq) (c : K) (k : ℕ), c ≠ 0 ∧ 1 ≤ k ∧
+        cayleyPoly_K K eq = MvPolynomial.C c * (Fh_K K) ^ k) ∧
+      (¬ ∃ (r : ℕ) (eqs : Fin r → StrongEq) (c : K) (k : ℕ), c ≠ 0 ∧ 1 ≤ k ∧
+        (∏ i : Fin r, cayleyPoly_K K (eqs i)) = MvPolynomial.C c * (Fh_K K) ^ k) ∧
+      (¬ ∃ (eq : StrongEq) (c : K) (k : ℕ), c ≠ 0 ∧ 1 ≤ k ∧
+        cayleyPolyAff_K K eq = MvPolynomial.C c * (F_K K) ^ k) ∧
+      (¬ ∃ (r : ℕ) (eqs : Fin r → StrongEq) (c : K) (k : ℕ), c ≠ 0 ∧ 1 ≤ k ∧
+        (∏ i : Fin r, cayleyPolyAff_K K (eqs i)) = MvPolynomial.C c * (F_K K) ^ k)) :=
+  ⟨no_single_strong_equation_strong,
+    fun e h => admissibleZ_evalVec_H20_ne_zero e h,
+    no_single_strong_equation_for_stress_locus.1,
+    no_single_strong_equation_for_stress_locus.2.1,
+    no_single_strong_equation_for_stress_locus.2.2,
+    fun K _ _ => ⟨no_cayley_factorization_Fh K, no_cayley_product_factorization_Fh K,
+      no_cayley_factorization_F K, no_cayley_product_factorization_F K⟩⟩
 
 end Karpenkov
